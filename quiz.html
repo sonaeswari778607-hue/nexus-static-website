@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS - Quiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1a3e 50%, #0f0f2e 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .grid-bg {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(0deg, rgba(0, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 0;
+        }
+
+        .header {
+            position: relative;
+            z-index: 10;
+            padding: 20px;
+            background: rgba(20, 20, 40, 0.9);
+            border-bottom: 2px solid rgba(0, 255, 255, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h2 {
+            color: #00ffff;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            flex: 1;
+            text-align: center;
+        }
+
+        .header h2.technical {
+            color: #ff69b4;
+            text-shadow: 0 0 15px rgba(255, 105, 180, 0.6);
+        }
+
+        .timer {
+            font-size: 1.5em;
+            color: #00ffff;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            min-width: 100px;
+            text-align: right;
+        }
+
+        .timer.warning {
+            color: #ffff00;
+        }
+
+        .timer.critical {
+            color: #ff0000;
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 5;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+            height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+
+        .progress-bar {
+            background: rgba(0, 255, 255, 0.2);
+            border: 2px solid rgba(0, 255, 255, 0.5);
+            border-radius: 10px;
+            height: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #00ffff, #00cccc);
+            height: 100%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.6);
+        }
+
+        .question-box {
+            background: rgba(20, 20, 40, 0.8);
+            border: 2px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            animation: slideIn 0.5s ease;
+            display: none;
+        }
+
+        .question-box.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .question-number {
+            color: #ff00ff;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .question-text {
+            color: #00ffff;
+            font-size: 1.3em;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option {
+            background: rgba(0, 255, 255, 0.05);
+            border: 2px solid rgba(0, 255, 255, 0.2);
+            border-radius: 5px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #00ffff;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 1em;
+        }
+
+        .option input[type="radio"] {
+            cursor: pointer;
+            width: 20px;
+            height: 20px;
+            accent-color: #00ffff;
+        }
+
+        .option:hover {
+            background: rgba(0, 255, 255, 0.15);
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .option input[type="radio"]:checked + label {
+            color: #ffff00;
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.6);
+        }
+
+        .option label {
+            flex: 1;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #00ffff, #00cccc);
+            border: none;
+            border-radius: 5px;
+            color: #0a0e27;
+            font-size: 1em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+            font-family: 'Orbitron', monospace;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.6);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            grid-column: span 2;
+        }
+
+        .info-text {
+            text-align: center;
+            color: rgba(0, 255, 255, 0.6);
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+
+    <div class="header">
+        <h2 id="levelTitle">EASY LEVEL QUIZ</h2>
+        <div class="timer" id="timer">05:00</div>
+    </div>
+
+    <div class="container">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div id="questionsContainer"></div>
+
+        <div class="info-text">⚠️ Quiz will auto-submit when time expires</div>
+    </div>
+
+    <script>
+        // Questions database
+        const questionsDB = {
+            Easy: [
+                { question: 'What is the capital of France?', options: ['London', 'Paris', 'Berlin', 'Madrid'], answer: 'B' },
+                { question: 'What is 2 + 2?', options: ['3', '4', '5', '6'], answer: 'B' },
+                { question: 'Which planet is closest to the Sun?', options: ['Venus', 'Mercury', 'Earth', 'Mars'], answer: 'B' },
+                { question: 'What is the largest ocean?', options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'], answer: 'D' },
+                { question: 'Who painted the Mona Lisa?', options: ['Michelangelo', 'Raphael', 'Leonardo da Vinci', 'Donatello'], answer: 'C' },
+                { question: 'What is the smallest prime number?', options: ['0', '1', '2', '3'], answer: 'C' },
+                { question: 'Which country is known as the Land of the Rising Sun?', options: ['China', 'Thailand', 'Japan', 'Vietnam'], answer: 'C' },
+                { question: 'What is the chemical symbol for Gold?', options: ['Go', 'Gd', 'Au', 'Ag'], answer: 'C' },
+                { question: 'How many continents are there?', options: ['5', '6', '7', '8'], answer: 'C' },
+                { question: 'What is the largest mammal in the world?', options: ['Elephant', 'Blue Whale', 'Giraffe', 'Hippopotamus'], answer: 'B' }
+            ],
+            Medium: [
+                { question: 'What is the chemical formula for sulfuric acid?', options: ['H2SO4', 'H2SO3', 'H3SO4', 'HSO4'], answer: 'A' },
+                { question: 'In which year did World War II end?', options: ['1943', '1944', '1945', '1946'], answer: 'C' },
+                { question: 'What is the capital of Australia?', options: ['Sydney', 'Melbourne', 'Canberra', 'Brisbane'], answer: 'C' },
+                { question: 'Who wrote "To Kill a Mockingbird"?', options: ['Harper Lee', 'Mark Twain', 'Jane Austen', 'F. Scott Fitzgerald'], answer: 'A' },
+                { question: 'What is the speed of light?', options: ['3 × 10^8 m/s', '2 × 10^8 m/s', '4 × 10^8 m/s', '5 × 10^8 m/s'], answer: 'A' },
+                { question: 'Which organ pumps blood throughout the body?', options: ['Brain', 'Lungs', 'Heart', 'Liver'], answer: 'C' },
+                { question: 'What is the largest country by area?', options: ['Canada', 'China', 'United States', 'Russia'], answer: 'D' },
+                { question: 'In what year did the Titanic sink?', options: ['1912', '1913', '1914', '1915'], answer: 'A' },
+                { question: 'What is the currency of Japan?', options: ['Won', 'Yuan', 'Yen', 'Rupee'], answer: 'C' },
+                { question: 'Who composed Beethoven\'s 9th Symphony?', options: ['Mozart', 'Beethoven', 'Bach', 'Chopin'], answer: 'B' }
+            ],
+            Hard: [
+                { question: 'What is the Heisenberg Uncertainty Principle about?', options: ['Energy conservation', 'Position and momentum uncertainty', 'Wave particle duality', 'Quantum entanglement'], answer: 'B' },
+                { question: 'Who won the Nobel Prize in Physics in 1921?', options: ['Albert Einstein', 'Max Planck', 'Niels Bohr', 'Werner Heisenberg'], answer: 'A' },
+                { question: 'What is the capital of Mongolia?', options: ['Ulaanbaatar', 'Erdenet', 'Darkhan', 'Choibalsan'], answer: 'A' },
+                { question: 'In molecular biology, what does DNA stand for?', options: ['Deoxyribonucleic Acid', 'Diribonucleic Acid', 'Deoxyribose Nucleic Acid', 'Deoxynucleic Acid'], answer: 'A' },
+                { question: 'What is the Gini coefficient used to measure?', options: ['Population growth', 'Income inequality', 'GDP growth', 'Inflation rate'], answer: 'B' },
+                { question: 'Who wrote "One Hundred Years of Solitude"?', options: ['Jorge Luis Borges', 'Gabriel García Márquez', 'Pablo Neruda', 'Octavio Paz'], answer: 'B' },
+                { question: 'What is the study of earthquakes called?', options: ['Volcanology', 'Seismology', 'Petrology', 'Mineralogy'], answer: 'B' },
+                { question: 'What year did the Berlin Wall fall?', options: ['1987', '1988', '1989', '1990'], answer: 'C' },
+                { question: 'In chemistry, what is the pH of a neutral solution?', options: ['0', '5', '7', '10'], answer: 'C' },
+                { question: 'What is the smallest unit of life?', options: ['Atom', 'Molecule', 'Cell', 'Organelle'], answer: 'C' }
+            ],
+            Technical: [
+                { question: 'What does API stand for?', options: ['Application Programming Interface', 'Advanced Program Instruction', 'Application Process Integration', 'Automated Programming Interface'], answer: 'A' },
+                { question: 'In Object-Oriented Programming, what is encapsulation?', options: ['Wrapping data and methods together', 'Inheriting from parent classes', 'Using multiple inheritance', 'Polymorphic method overloading'], answer: 'A' },
+                { question: 'What is the time complexity of Binary Search?', options: ['O(n)', 'O(n²)', 'O(log n)', 'O(1)'], answer: 'C' },
+                { question: 'Which design pattern provides a way to create objects without specifying the exact classes?', options: ['Singleton Pattern', 'Factory Pattern', 'Observer Pattern', 'Adapter Pattern'], answer: 'B' },
+                { question: 'What does SQL stand for?', options: ['Structured Query Language', 'Simple Question Language', 'Structured Queue Language', 'Simple Query Logic'], answer: 'A' },
+                { question: 'What is the difference between var, let, and const in JavaScript?', options: ['No difference', 'Scope and reassignment rules', 'Performance differences only', 'Const cannot be declared'], answer: 'B' },
+                { question: 'What is a REST API?', options: ['Remote End Server Technology', 'Representational State Transfer API', 'Real-Time Engineering System API', 'Remote Execution System Technology'], answer: 'B' },
+                { question: 'In Git, what does the "merge" command do?', options: ['Deletes a branch', 'Combines changes from one branch to another', 'Creates a backup', 'Resets all changes'], answer: 'B' },
+                { question: 'What is the correct way to declare a variable in Python?', options: ['var name = value', 'name := value', 'name = value', 'declare name value'], answer: 'C' },
+                { question: 'What does HTTP status code 404 mean?', options: ['Server Error', 'Not Found', 'Unauthorized', 'Bad Request'], answer: 'B' }
+            ]
+        };
+
+        let currentQuestionIndex = 0;
+        let answers = {};
+        let timeLeft = 300;
+        let difficulty = '';
+
+        // Initialize quiz
+        function initQuiz() {
+            const user = JSON.parse(localStorage.getItem('currentUser'));
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            difficulty = localStorage.getItem('currentDifficulty') || 'Easy';
+            const titleElement = document.getElementById('levelTitle');
+            
+            if (difficulty === 'Technical') {
+                titleElement.classList.add('technical');
+            }
+            titleElement.textContent = difficulty.toUpperCase() + ' LEVEL QUIZ';
+
+            renderQuestions();
+            startTimer();
+            showQuestion(0);
+        }
+
+        // Render all questions
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            const questions = questionsDB[difficulty];
+
+            questions.forEach((q, index) => {
+                const div = document.createElement('div');
+                div.className = 'question-box';
+                div.id = `question-${index}`;
+                if (index === 0) div.classList.add('active');
+
+                let optionsHTML = '';
+                q.options.forEach((option, optIndex) => {
+                    const optionLabel = String.fromCharCode(65 + optIndex);
+                    optionsHTML += `
+                        <label class="option">
+                            <input type="radio" name="question_${index}" value="${optionLabel}" required>
+                            <label>${option}</label>
+                        </label>
+                    `;
+                });
+
+                const navButtons = `
+                    <div class="buttons">
+                        ${index > 0 ? `<button class="btn" onclick="previousQuestion()">← PREVIOUS</button>` : ''}
+                        ${index < questions.length - 1 ? `<button class="btn" onclick="nextQuestion()">NEXT →</button>` : ''}
+                        ${index === questions.length - 1 ? `<button class="btn btn-submit" onclick="submitQuiz()">✓ SUBMIT QUIZ</button>` : ''}
+                    </div>
+                `;
+
+                div.innerHTML = `
+                    <div class="question-number">Question ${index + 1} of ${questions.length}</div>
+                    <div class="question-text">${q.question}</div>
+                    <div class="options">${optionsHTML}</div>
+                    ${navButtons}
+                `;
+
+                container.appendChild(div);
+            });
+        }
+
+        // Show question
+        function showQuestion(index) {
+            document.querySelectorAll('.question-box').forEach(el => el.classList.remove('active'));
+            document.getElementById(`question-${index}`).classList.add('active');
+
+            const questions = questionsDB[difficulty];
+            const progress = ((index + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+
+            window.scrollTo(0, 0);
+        }
+
+        // Navigation
+        function nextQuestion() {
+            const questions = questionsDB[difficulty];
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                showQuestion(currentQuestionIndex);
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                showQuestion(currentQuestionIndex);
+            }
+        }
+
+        // Timer
+        function startTimer() {
+            setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                const timerElement = document.getElementById('timer');
+                timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+                if (timeLeft <= 60) {
+                    timerElement.classList.add('warning');
+                }
+                if (timeLeft <= 10) {
+                    timerElement.classList.add('critical');
+                }
+                if (timeLeft <= 0) {
+                    submitQuiz();
+                }
+            }, 1000);
+        }
+
+        // Submit quiz
+        function submitQuiz() {
+            const questions = questionsDB[difficulty];
+            let score = 0;
+            const answers = {};
+
+            // Collect answers
+            questions.forEach((q, index) => {
+                const selected = document.querySelector(`input[name="question_${index}"]:checked`);
+                if (selected) {
+                    answers[index] = selected.value;
+                    if (selected.value === q.answer) {
+                        score++;
+                    }
+                }
+            });
+
+            // Save attempt
+            const percentage = (score / questions.length) * 100;
+            const attempt = {
+                difficulty,
+                score,
+                total: questions.length,
+                percentage: Math.round(percentage),
+                timestamp: new Date().toLocaleString()
+            };
+
+            const attempts = JSON.parse(localStorage.getItem('quizAttempts') || '[]');
+            attempts.push(attempt);
+            localStorage.setItem('quizAttempts', JSON.stringify(attempts));
+            localStorage.setItem('lastResult', JSON.stringify(attempt));
+
+            // Redirect to results
+            window.location.href = 'result.html';
+        }
+
+        // Initialize
+        initQuiz();
+    </script>
+</body>
+</html>
